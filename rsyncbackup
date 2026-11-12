@@ -1,6 +1,6 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-# Copyright (c) 2025 Paul Beard. All rights reserved.
+# Copyright (c) 2026 Paul Beard. All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions
@@ -25,9 +25,12 @@
 
 # fe290dde64bb3617
 
+# Fail a pipeline if any stage fails, not just the last one
+set -o pipefail
+
 usage ()
 {
-    echo "rsyncbackup version 1.2.0
+    echo "rsyncbackup version 1.2.1
 Copyright (c) 2025 Paul Beard.
 Website: paulbeard.name
 
@@ -51,6 +54,7 @@ do
             ;;
     esac
 done
+shift $((OPTIND-1))
 
 if [[ $# -ne 2 ]]
 then
@@ -66,6 +70,12 @@ then
     exit 1
 fi
 
+if [[ ! -e "${SRC_FROM:?}" ]]
+then
+    echo 'SRC_FROM not found' >&2
+    exit 1
+fi
+
 if [[ ! -e "${DEST:?}" ]]
 then
     echo 'DEST not found' >&2
@@ -75,7 +85,7 @@ fi
 START=$(date +%Y-%m-%d-%H%M%S) ||
 exit
 
-if [[ -e "${DEST:?}/${START?}" ]]
+if [[ -e "${DEST:?}/${START:?}" ]]
 then
     echo 'Backup already exists' >&2
 
@@ -93,13 +103,13 @@ trap _trap HUP INT TERM
 
 echo 'Backup started' >&2
 
-mkdir -- "${DEST:?}/${START?}.incomplete" ||
+mkdir -- "${DEST:?}/${START:?}.incomplete" ||
 exit
 
 IFS=$'\n' read -r -d '' -a DEST_BACKUPS <<EOD
 $(find -- "${DEST:?}/" -mindepth 1 -maxdepth 1 -type d -name '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]' |
     sort |
-    tail -n 20 #rsync link-dest limit is 20
+    tail -n 20 # rsync link-dest limit is 20
 )
 EOD
 
@@ -110,7 +120,7 @@ do
 done
 
 rsync -rRlpogtv --no-implied-dirs "${LINK_DESTS[@]}" --files-from "${SRC_FROM:?}" / "${DEST:?}/${START:?}.incomplete/" |
-grep -v '/$' #rsync logs too much on macOS
+grep -v '/$' # rsync logs too much on macOS
 
 if [[ -e "${DEST:?}/${START:?}" ]]
 then
@@ -129,13 +139,13 @@ exit
 
 echo 'Backup complete' >&2
 
-if date -d '1970-01-01 00:00:00' >/dev/null 2>&1 #GNU date
+if date -d '1970-01-01 00:00:00' >/dev/null 2>&1 # GNU date
 then
     DATE_ISO=(-d)
 
     DAY_AGO=$(date -d -1day +%s) &&
     MONTH_AGO=$(date -d -1month +%s)
-else #BSD date
+else # BSD date
     DATE_ISO=(-j -f %Y-%m-%d' '%H:%M:%S)
 
     DAY_AGO=$(date -v -1d +%s) &&
@@ -149,8 +159,8 @@ find -- "${DEST:?}/" -mindepth 1 -maxdepth 1 -type d -name '[0-9][0-9][0-9][0-9]
 awk -F '\t' -v 'OFS=\t' -v "P=${DEST:?}" -v "C=${SRC_C:?}" 'BEGIN{L=length(P)}{$C=substr($C,L+1);sub(/^\/+/,"",$C);print}' |
 sort -t $'\t' -k "${SRC_C:?},${SRC_C:?}" |
 
-awk '$0=substr($0,1,10)" "substr($0,12,2)":"substr($0,14,2)":"substr($0,16,2)' | #%Y-%m-%d-%H%M%S -> %Y-%m-%d %H:%M:%S
-xargs -I {} date "${DATE_ISO[@]}" {} +%Y-%m-%d-%H%M%S%t%G%V%t%Y%m%d%t%s | #%Y-%m-%d %H:%M:%S -> %Y-%m-%d-%H%M%S%t%G%V%t%Y%m%d%t%s
+awk '$0=substr($0,1,10)" "substr($0,12,2)":"substr($0,14,2)":"substr($0,16,2)' | # %Y-%m-%d-%H%M%S -> %Y-%m-%d %H:%M:%S
+xargs -I {} date "${DATE_ISO[@]}" {} +%Y-%m-%d-%H%M%S%t%G%V%t%Y%m%d%t%s | # %Y-%m-%d %H:%M:%S -> %Y-%m-%d-%H%M%S%t%G%V%t%Y%m%d%t%s
 
 awk -F '\t' -v 'OFS=\t' -v "C=${WEEK_C:?}" '{if($C!=P)I=0;P=$C;print$0,I++}' |
 awk -F '\t' -v 'OFS=\t' -v "C=${DATE_C:?}" '{if($C!=P)I=0;P=$C;print$0,I++}' |
