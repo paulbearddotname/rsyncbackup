@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+# Exit on the first failing command
 set -e
 
 not ()
@@ -7,22 +8,29 @@ not ()
     ! "$@"
 }
 
-cd "$(dirname -- "$0")"
+cd -- "$(dirname -- "$0")"
 
-if [[ ! -e /.dockerenv ]] #not running in docker
+if [[ "${IN_CONTAINER:-1}" -ne 0 ]] # Not running in a container
 then
     ./lint
 else
     apt-get update >/dev/null
-    apt-get install -y rsync >/dev/null
+    DEBIAN_FRONTEND=noninteractive apt-get install -y rsync >/dev/null
 fi
 
-T=$(mktemp -d -- "${TMPDIR:-/tmp/}$(basename -- "$0").XXXXXX")
-trap 'rm -rf -- "${T:?}"' EXIT
+T=$(mktemp -d -- "${TMPDIR:-/tmp}/$(basename -- "$0").XXXXXX")
+
+_trap ()
+{
+    rm -rf -- "${T:?}"
+}
+trap _trap EXIT
 
 trap 'echo "Error on line $LINENO." >&2' ERR
 
-echo 'Testing with a missing DEST' >&2
+RSYNCBACKUP=${PWD:?}/rsyncbackup
+
+echo 'Testing with -h, an unknown option, the wrong number of arguments, and empty arguments' >&2
 
 mkdir -- "${T:?}/src"
 cat >"${T:?}/.backup_include" <<EOD
@@ -30,10 +38,27 @@ ${T:?}/src
 ${T:?}/missing
 EOD
 
-not ./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest"
+./rsyncbackup -h 2>/dev/null
+not ./rsyncbackup -x "${T:?}/.backup_include" "${T:?}/dest"
+not ./rsyncbackup
+not ./rsyncbackup "${T:?}/.backup_include"
+not ./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest" "${T:?}/dest"
+not ./rsyncbackup '' "${T:?}/dest"
+not ./rsyncbackup "${T:?}/.backup_include" ''
 
 echo >&2
-echo 'Testing with an existing backup' >&2
+echo 'Testing with a missing SRC_FROM, a missing DEST, and a file for DEST' >&2
+
+echo '' >"${T:?}/file"
+
+not ./rsyncbackup "${T:?}/missing" "${T:?}/dest"
+not ./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest"
+not ./rsyncbackup "${T:?}/.backup_include" "${T:?}/file"
+
+rm -- "${T:?}/file"
+
+echo >&2
+echo 'Testing with a missing SRC, and an existing backup' >&2
 
 mkdir  --         "${T:?}/dest"
 
@@ -65,7 +90,6 @@ sleep 1 #prevent backup from running twice in the same second
 [[ -f "${T:?}/dest/Latest/${T:?}/src/-hyphen" ]]
 [[ -f "${T:?}/dest/Latest/${T:?}/src/.hidden" ]]
 [[ -f "${T:?}/dest/Latest/${T:?}/src/       " ]]
-#[[ "${T:?}/dest/Latest/${T:?}/src/identical1" -ef "${T:?}/dest/Latest/${T:?}/src/identical2" ]]
 [[ ! ( "${T:?}/dest/Latest/${T:?}/src/identical1" -ef "${T:?}/src/identical1" ) ]]
 [[ ! ( "${T:?}/dest/Latest/${T:?}/src/different" -ef "${T:?}/dest/Latest/${T:?}/src/identical1" ) ]]
 [[ -h "${T:?}/dest/Latest/${T:?}/src/symboliclink" ]]
@@ -85,16 +109,55 @@ sleep 1 #prevent backup from running twice in the same second
 ./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest"
 
 [[ "${T:?}/dest/Latest/${T:?}/src/identical1" -ef "${T:?}/dest/Previous/${T:?}/src/identical1" ]]
-#[[ "${T:?}/dest/Latest/${T:?}/src/identical3" -ef "${T:?}/dest/Previous/${T:?}/src/identical1" ]]
 
 echo >&2
+echo 'Testing with a DEST that starts with -' >&2
 
-find "${T:?}"
+mkdir -- "${T:?}/-dest"
+
+(cd -- "${T:?}" && "${RSYNCBACKUP:?}" .backup_include -dest)
+
+[[ -f "${T:?}/-dest/Latest/${T:?}/src/different" ]]
+
+echo >&2
+echo 'Testing pruning' >&2
+
+# Monday and Tuesday of one week, and Monday of the next, years ago
+mkdir -- "${T:?}/dest/2020-01-06-000000" \
+         "${T:?}/dest/2020-01-07-000000" \
+         "${T:?}/dest/2020-01-13-000000"
+
+sleep 1 #prevent backup from running twice in the same second
+
+./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest"
+
+[[ -d "${T:?}/dest/2020-01-06-000000" ]]
+[[ ! -e "${T:?}/dest/2020-01-07-000000" ]]
+[[ -d "${T:?}/dest/2020-01-13-000000" ]]
 
 trap - ERR
 
-if command -v docker >/dev/null && [[ ! -e /.dockerenv ]] #not running in docker
+echo >&2
+echo "All tests passed." >&2
+
+CONTAINER=()
+if [[ "${IN_CONTAINER:-1}" -ne 0 ]] # Not running in a container
+then
+    if container system status >/dev/null 2>&1 # macOS container
+    then
+        CONTAINER=(container)
+    elif podman info >/dev/null 2>&1 # Podman
+    then
+        CONTAINER=(podman)
+    elif docker info >/dev/null 2>&1 # Docker
+    then
+        CONTAINER=(docker)
+    fi
+fi
+
+if [[ ${#CONTAINER[@]} -gt 0 ]]
 then
     echo >&2
-    docker run --rm -v "${PWD:?}":/wd -w /wd debian ./"$(basename -- "$0")" #run in docker
+    echo "Re-running in Debian container." >&2
+    "${CONTAINER[@]}" run --rm -e IN_CONTAINER=0 -v "${PWD:?}":/wd -w /wd docker.io/library/debian ./"$(basename -- "$0")" # Run in a container
 fi
