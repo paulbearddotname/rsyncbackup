@@ -21,12 +21,12 @@ https://paulbeard.name
 Install the tool, and its man page:
 
 ```bash
-sudo install rsyncbackup /usr/local/bin/
-sudo install -d /usr/local/share/man/man1/
-sudo install -m 644 rsyncbackup.1 /usr/local/share/man/man1/
+sudo make install
 ```
 
 Then `man rsyncbackup` shows the manual.
+To install somewhere other than `/usr/local`, set `PREFIX`: `make install PREFIX="${HOME:?}/.local"`.
+To remove the tool and its man page, run `sudo make uninstall`.
 
 ## Help
 
@@ -64,6 +64,10 @@ In `DEST`:
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+## Security
+
+See [SECURITY.md](SECURITY.md) to report a security problem.
 
 ## Test
 
