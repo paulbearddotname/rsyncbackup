@@ -61,6 +61,10 @@ In `DEST`:
 - A backup is completed even if `rsync` reports an error.
 - Only one backup can start each second.
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## Test
 
 ```bash
