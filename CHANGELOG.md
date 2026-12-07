@@ -4,9 +4,15 @@ All notable changes to rsyncbackup are listed here, newest first.
 
 ## Unreleased
 
+## 1.3.0 - 2026-12-07
+
 ### Added
 
 - `make install` installs the tool and its man page, and `make uninstall` removes them. Set `PREFIX` to install somewhere other than `/usr/local`.
+
+### Fixed
+
+- A failing `rsync` now fails the backup with `Backup failed`, and removes the incomplete backup. It used to say `Backup complete` and make the incomplete backup `Latest`. `rsync` statuses 23 and 24, where only some files were not transferred, still complete the backup.
 
 ## 1.2.2 - 2026-12-02
 

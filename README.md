@@ -34,7 +34,7 @@ To remove the tool and its man page, run `sudo make uninstall`.
 
 ```text
 $ rsyncbackup -h
-rsyncbackup version 1.2.2
+rsyncbackup version 1.3.0
 Copyright (c) 2026 Paul Beard.
 Website: paulbeard.name
 

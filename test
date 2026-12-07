@@ -66,6 +66,34 @@ mkdir  --         "${T:?}/dest"
 not ./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest"
 
 echo >&2
+echo 'Testing with a failing rsync' >&2
+
+mkdir -- "${T:?}/bin"
+cat >"${T:?}/bin/rsync" <<'EOD'
+#!/bin/sh
+echo 'rsync: failing' >&2
+exit 12
+EOD
+chmod -- 755 "${T:?}/bin/rsync"
+
+DEST_BEFORE=$(ls -- "${T:?}/dest")
+LATEST_BEFORE=$(readlink -- "${T:?}/dest/Latest")
+
+sleep 1 #prevent backup from running twice in the same second
+
+if OUT=$(env PATH="${T:?}/bin:${PATH:?}" ./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest" 2>&1)
+then
+    exit 1
+fi
+echo "${OUT?}" >&2
+
+[[ "${OUT?}" == *'Backup failed'* ]] || exit
+[[ "$(ls -- "${T:?}/dest")" == "${DEST_BEFORE?}" ]] || exit
+[[ "$(readlink -- "${T:?}/dest/Latest")" == "${LATEST_BEFORE:?}" ]] || exit
+
+rm -rf -- "${T:?}/bin"
+
+echo >&2
 echo 'Testing with various file names, duplicate files, a symbolic link, a directory, and a fifo' >&2
 
 CRAZY_FILENAME='~`!@#$%^&*()-_=+[{]}'\\'|;:'"'"'",<.>? '
