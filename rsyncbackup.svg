@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <title>rsyncbackup: each backup is a full mirror, unchanged files are hard linked, and older backups are thinned out</title>
+
+    <rect width="1200" height="630" fill="#fbf8f6"/>
+
+    <text x="80" y="104" font-size="64" font-weight="bold" fill="#9a0606">rsyncbackup</text>
+    <text x="82" y="146" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="24" fill="#555555">Every backup is a full mirror. Unchanged files are hard linked.</text>
+
+    <!-- Hard links from each backup to the one before. -->
+    <g stroke="#9a9590" stroke-width="2.5" stroke-dasharray="6 5">
+        <line x1="368" y1="280" x2="452" y2="280"/>
+        <line x1="368" y1="318" x2="452" y2="318"/>
+        <line x1="368" y1="394" x2="452" y2="394"/>
+        <line x1="748" y1="280" x2="832" y2="280"/>
+        <line x1="748" y1="318" x2="832" y2="318"/>
+        <line x1="748" y1="356" x2="832" y2="356"/>
+    </g>
+
+    <!-- Backups. -->
+    <g font-size="17">
+        <g>
+            <path d="M80 196 V190 a8 8 0 0 1 8 -8 H170 a8 8 0 0 1 8 8 V196 Z" fill="#e4ddd8"/>
+            <rect x="80" y="194" width="280" height="226" rx="10" fill="#ffffff" stroke="#e4ddd8" stroke-width="2"/>
+            <text x="104" y="232" font-weight="bold" fill="#222222">2026-12-04-090000</text>
+            <line x1="96" y1="250" x2="344" y2="250" stroke="#eee8e4" stroke-width="2"/>
+            <text x="104" y="286" fill="#333333">notes.txt</text>
+            <text x="104" y="324" fill="#333333">photo.jpg</text>
+            <text x="104" y="362" fill="#333333">report.pdf</text>
+            <text x="104" y="400" fill="#333333">todo.md</text>
+            <rect x="292" y="268" width="52" height="24" rx="5" fill="#3b6ea8"/>
+            <rect x="292" y="306" width="52" height="24" rx="5" fill="#4a8a5a"/>
+            <rect x="292" y="344" width="52" height="24" rx="5" fill="#c08a2b"/>
+            <rect x="292" y="382" width="52" height="24" rx="5" fill="#7a5aa6"/>
+        </g>
+
+        <g>
+            <path d="M460 196 V190 a8 8 0 0 1 8 -8 H550 a8 8 0 0 1 8 8 V196 Z" fill="#e4ddd8"/>
+            <rect x="460" y="194" width="280" height="226" rx="10" fill="#ffffff" stroke="#e4ddd8" stroke-width="2"/>
+            <text x="484" y="232" font-weight="bold" fill="#222222">2026-12-05-090000</text>
+            <line x1="476" y1="250" x2="724" y2="250" stroke="#eee8e4" stroke-width="2"/>
+            <text x="484" y="286" fill="#333333">notes.txt</text>
+            <text x="484" y="324" fill="#333333">photo.jpg</text>
+            <text x="484" y="362" font-weight="bold" fill="#9a0606">report.pdf</text>
+            <text x="484" y="400" fill="#333333">todo.md</text>
+            <rect x="672" y="268" width="52" height="24" rx="5" fill="#3b6ea8"/>
+            <rect x="672" y="306" width="52" height="24" rx="5" fill="#4a8a5a"/>
+            <rect x="672" y="344" width="52" height="24" rx="5" fill="#d0603a"/>
+            <rect x="672" y="382" width="52" height="24" rx="5" fill="#7a5aa6"/>
+        </g>
+
+        <g>
+            <path d="M840 196 V190 a8 8 0 0 1 8 -8 H930 a8 8 0 0 1 8 8 V196 Z" fill="#e4ddd8"/>
+            <rect x="840" y="194" width="280" height="226" rx="10" fill="#ffffff" stroke="#9a0606" stroke-width="2"/>
+            <text x="864" y="232" font-weight="bold" fill="#222222">2026-12-06-090000</text>
+            <rect x="1040" y="160" width="80" height="26" rx="13" fill="#9a0606"/>
+            <text x="1080" y="178" font-size="15" font-weight="bold" fill="#ffffff" text-anchor="middle">Latest</text>
+            <line x1="856" y1="250" x2="1104" y2="250" stroke="#eee8e4" stroke-width="2"/>
+            <text x="864" y="286" fill="#333333">notes.txt</text>
+            <text x="864" y="324" fill="#333333">photo.jpg</text>
+            <text x="864" y="362" fill="#333333">report.pdf</text>
+            <text x="864" y="400" font-weight="bold" fill="#9a0606">todo.md</text>
+            <rect x="1052" y="268" width="52" height="24" rx="5" fill="#3b6ea8"/>
+            <rect x="1052" y="306" width="52" height="24" rx="5" fill="#4a8a5a"/>
+            <rect x="1052" y="344" width="52" height="24" rx="5" fill="#d0603a"/>
+            <rect x="1052" y="382" width="52" height="24" rx="5" fill="#b0508a"/>
+        </g>
+    </g>
+
+    <!-- Pruning: the backups kept, from oldest to newest. -->
+    <g font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="16" fill="#555555">
+        <text x="80" y="476">older than a month: one a week</text>
+        <text x="500" y="476">older than a day: one a day</text>
+        <text x="1120" y="476" text-anchor="end">last day: all</text>
+    </g>
+
+    <g stroke="#e4ddd8" stroke-width="3">
+        <line x1="80" y1="512" x2="1120" y2="512"/>
+        <line x1="480" y1="498" x2="480" y2="526"/>
+        <line x1="910" y1="498" x2="910" y2="526"/>
+    </g>
+
+    <g fill="#9a0606">
+        <circle cx="100" cy="512" r="7"/>
+        <circle cx="170" cy="512" r="7"/>
+        <circle cx="240" cy="512" r="7"/>
+        <circle cx="310" cy="512" r="7"/>
+        <circle cx="380" cy="512" r="7"/>
+        <circle cx="450" cy="512" r="7"/>
+        <circle cx="510" cy="512" r="6"/>
+        <circle cx="540" cy="512" r="6"/>
+        <circle cx="570" cy="512" r="6"/>
+        <circle cx="600" cy="512" r="6"/>
+        <circle cx="630" cy="512" r="6"/>
+        <circle cx="660" cy="512" r="6"/>
+        <circle cx="690" cy="512" r="6"/>
+        <circle cx="720" cy="512" r="6"/>
+        <circle cx="750" cy="512" r="6"/>
+        <circle cx="780" cy="512" r="6"/>
+        <circle cx="810" cy="512" r="6"/>
+        <circle cx="840" cy="512" r="6"/>
+        <circle cx="870" cy="512" r="6"/>
+        <circle cx="928" cy="512" r="4"/>
+        <circle cx="940" cy="512" r="4"/>
+        <circle cx="952" cy="512" r="4"/>
+        <circle cx="964" cy="512" r="4"/>
+        <circle cx="976" cy="512" r="4"/>
+        <circle cx="988" cy="512" r="4"/>
+        <circle cx="1000" cy="512" r="4"/>
+        <circle cx="1012" cy="512" r="4"/>
+        <circle cx="1024" cy="512" r="4"/>
+        <circle cx="1036" cy="512" r="4"/>
+        <circle cx="1048" cy="512" r="4"/>
+        <circle cx="1060" cy="512" r="4"/>
+        <circle cx="1072" cy="512" r="4"/>
+        <circle cx="1084" cy="512" r="4"/>
+        <circle cx="1096" cy="512" r="4"/>
+        <circle cx="1108" cy="512" r="4"/>
+    </g>
+
+    <text x="1120" y="548" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="16" fill="#9a9590" text-anchor="end">now</text>
+
+    <!-- Legend. -->
+    <g font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="18" fill="#555555">
+        <text x="80" y="596"><tspan font-weight="bold" fill="#222222">Pruning</tspan>: older backups are thinned out after each run</text>
+        <text x="740" y="596"><tspan font-weight="bold" fill="#9a0606">name</tspan> copied</text>
+        <line x1="860" y1="590" x2="900" y2="590" stroke="#9a9590" stroke-width="2.5" stroke-dasharray="6 5"/>
+        <text x="910" y="596">hard linked</text>
+    </g>
+</svg>

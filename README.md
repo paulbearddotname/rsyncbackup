@@ -7,6 +7,8 @@ Each backup directory is a complete mirror of the source.
 Unmodified backup files are hard linked.
 Older backups are pruned: after a day, one is kept for each day, and after a month, one for each week.
 
+![rsyncbackup: each backup is a full mirror, unchanged files are hard linked, and older backups are thinned out](rsyncbackup.svg)
+
 ## Website
 
 https://paulbeard.name
