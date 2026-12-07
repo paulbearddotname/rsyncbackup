@@ -34,7 +34,7 @@ usage ()
 
     SCRIPT_NAME=$(basename -- "$0")
 
-    echo "rsyncbackup version 1.3.0
+    echo "rsyncbackup version 1.4.0
 Copyright (c) 2026 Paul Beard.
 Website: paulbeard.name
 
@@ -169,19 +169,24 @@ exit
 
 echo 'Backup complete' >&2
 
-if date -d '1970-01-01 00:00:00' >/dev/null 2>&1 # GNU date
+if DAY_AGO=$(date -d -1day +%s 2>/dev/null) &&
+   MONTH_AGO=$(date -d -1month +%s 2>/dev/null) # GNU date
 then
     DATE_ISO=(-d)
-
-    DAY_AGO=$(date -d -1day +%s) &&
-    MONTH_AGO=$(date -d -1month +%s)
-else # BSD date
+elif DAY_AGO=$(date -v -1d +%s 2>/dev/null) &&
+     MONTH_AGO=$(date -v -1m +%s 2>/dev/null) # BSD date
+then
     DATE_ISO=(-j -f %Y-%m-%d' '%H:%M:%S)
-
-    DAY_AGO=$(date -v -1d +%s) &&
-    MONTH_AGO=$(date -v -1m +%s)
-fi ||
-exit
+elif NOW=$(date +%s) &&
+     [[ "$(date -d '2020-01-02 03:04:05' +%Y-%m-%d-%H%M%S 2>/dev/null)" == 2020-01-02-030405 ]] # BusyBox date, which has no relative dates
+then
+    DATE_ISO=(-d)
+    DAY_AGO=$((NOW - 86400))
+    MONTH_AGO=$((NOW - 31 * 86400)) # 31 days, the longest month, so it never prunes more than a calendar month would
+else
+    echo 'No supported date found' >&2
+    exit 1
+fi
 
 declare -i BACKUP_C=1 WEEK_C=2 DATE_C=3 TIMESTAMP_C=4 WEEK_I_C=5 DATE_I_C=6
 

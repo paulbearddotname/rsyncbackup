@@ -13,9 +13,6 @@ cd -- "$(dirname -- "$0")"
 if [[ "${IN_CONTAINER:-1}" -ne 0 ]] # Not running in a container
 then
     ./lint
-else
-    apt-get update >/dev/null
-    DEBIAN_FRONTEND=noninteractive apt-get install -y rsync >/dev/null
 fi
 
 T=$(mktemp -d -- "${TMPDIR:-/tmp}/$(basename -- "$0").XXXXXX")
@@ -27,6 +24,49 @@ _trap ()
 trap _trap EXIT
 
 trap 'echo "Error on line $LINENO." >&2' ERR
+
+# Turn commands off with stubs in a directory for PATH. NAME fails, and NAME:OPTION[:OPTION]... fails only when given one of the options, and runs the real command otherwise
+off ()
+{
+    local SPEC NAME OPTIONS REAL
+
+    rm -rf -- "${T:?}/off"
+    mkdir -- "${T:?}/off"
+    for SPEC in "$@"
+    do
+        NAME=${SPEC%%:*}
+        OPTIONS=${SPEC#"${NAME:?}"}
+        OPTIONS=${OPTIONS#:}
+        if [[ "${OPTIONS?}" ]]
+        then
+            REAL=$(command -v -- "${NAME:?}")
+            cat >"${T:?}/off/${NAME:?}" <<EOD
+#!/bin/sh
+for A
+do
+    case "\$A" in
+        ${OPTIONS//:/|})
+            exit 1
+            ;;
+    esac
+done
+exec '${REAL:?}' "\$@"
+EOD
+        else
+            cat >"${T:?}/off/${NAME:?}" <<'EOD'
+#!/bin/sh
+exit 1
+EOD
+        fi
+        chmod -- 755 "${T:?}/off/${NAME:?}"
+    done
+}
+
+# Run a command with the commands turned off by off
+without ()
+{
+    env PATH="${T:?}/off:${PATH:?}" "$@"
+}
 
 RSYNCBACKUP=${PWD:?}/rsyncbackup
 
@@ -60,10 +100,29 @@ rm -- "${T:?}/file"
 echo >&2
 echo 'Testing with a missing SRC, and an existing backup' >&2
 
-mkdir  --         "${T:?}/dest"
+mkdir  --         "${T:?}/dest" "${T:?}/fixed"
 
-./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest"
-not ./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest"
+# The same backup name for both runs, so the second always finds the first. In the future, so pruning keeps it
+cat >"${T:?}/fixed/date" <<EOD
+#!/bin/sh
+if [ "\$*" = '+%Y-%m-%d-%H%M%S' ]
+then
+    echo 2030-01-01-000000
+else
+    exec '$(command -v date)' "\$@"
+fi
+EOD
+chmod -- 755 "${T:?}/fixed/date"
+
+env PATH="${T:?}/fixed:${PATH:?}" ./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest"
+
+if OUT=$(env PATH="${T:?}/fixed:${PATH:?}" ./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest" 2>&1)
+then
+    exit 1
+fi
+[[ "${OUT?}" == 'Backup already exists' ]] || exit
+
+rm -rf -- "${T:?}/fixed"
 
 echo >&2
 echo 'Testing with a failing rsync' >&2
@@ -78,8 +137,6 @@ chmod -- 755 "${T:?}/bin/rsync"
 
 DEST_BEFORE=$(ls -- "${T:?}/dest")
 LATEST_BEFORE=$(readlink -- "${T:?}/dest/Latest")
-
-sleep 1 #prevent backup from running twice in the same second
 
 if OUT=$(env PATH="${T:?}/bin:${PATH:?}" ./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest" 2>&1)
 then
@@ -162,6 +219,22 @@ sleep 1 #prevent backup from running twice in the same second
 [[ -d "${T:?}/dest/2020-01-06-000000" ]] || exit
 [[ ! -e "${T:?}/dest/2020-01-07-000000" ]] || exit
 [[ -d "${T:?}/dest/2020-01-13-000000" ]] || exit
+[[ -d "${T:?}/dest/2030-01-01-000000" ]] || exit
+
+echo >&2
+echo 'Testing without a supported date' >&2
+
+off date:-d:-v
+
+sleep 1 #prevent backup from running twice in the same second
+
+if OUT=$(without ./rsyncbackup "${T:?}/.backup_include" "${T:?}/dest" 2>&1)
+then
+    exit 1
+fi
+echo "${OUT?}" >&2
+
+[[ "${OUT?}" == *'No supported date found' ]] || exit
 
 trap - ERR
 
@@ -183,9 +256,35 @@ then
     fi
 fi
 
+FAILED=()
+
+run-in-container ()
+{
+    local IMAGE SETUP
+
+    IMAGE=$1
+    SETUP=$2
+
+    echo >&2
+    echo "Re-running in ${IMAGE:?}." >&2
+    if ! "${CONTAINER[@]}" run --rm -e IN_CONTAINER=0 -v "${PWD:?}":/wd -w /wd "${IMAGE:?}" sh -c "${SETUP:?} && ./$(basename -- "$0")" # Run in a container
+    then
+        FAILED+=("${IMAGE:?}")
+    fi
+}
+
 if [[ ${#CONTAINER[@]} -gt 0 ]]
 then
+    run-in-container docker.io/library/debian   'apt-get update -qq && apt-get install -y -qq rsync'
+    run-in-container docker.io/library/ubuntu   'apt-get update -qq && apt-get install -y -qq rsync'
+    run-in-container docker.io/library/fedora   'dnf install -y -q rsync'
+    run-in-container docker.io/library/bash:3.2 'apk add -q rsync' # Alpine
+    run-in-container docker.io/library/bash:3.2 'apk add -q rsync && mkdir /tmp/bb && /bin/busybox --install -s /tmp/bb && ln -s /usr/local/bin/bash /usr/bin/rsync /tmp/bb/ && export PATH=/tmp/bb' # Alpine, with only BusyBox's own commands, apart from bash and rsync
+fi
+
+if [[ ${#FAILED[@]} -gt 0 ]]
+then
     echo >&2
-    echo "Re-running in Debian container." >&2
-    "${CONTAINER[@]}" run --rm -e IN_CONTAINER=0 -v "${PWD:?}":/wd -w /wd docker.io/library/debian ./"$(basename -- "$0")" # Run in a container
+    echo "Failed in: ${FAILED[*]}" >&2
+    exit 1
 fi

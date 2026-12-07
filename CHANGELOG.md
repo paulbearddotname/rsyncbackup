@@ -4,6 +4,17 @@ All notable changes to rsyncbackup are listed here, newest first.
 
 ## Unreleased
 
+## 1.4.0 - 2026-12-07
+
+### Changed
+
+- Pruning works with BusyBox `date`, so `rsyncbackup` runs on Alpine with only `rsync` added. There, a month before is 31 days before, so pruning never removes a backup that GNU or BSD `date` would keep.
+
+### Fixed
+
+- BusyBox `date` is no longer mistaken for GNU `date`. Pruning used to fail after the backup with `date: invalid date '-1day'`.
+- Without a supported `date`, pruning stops with `No supported date found`.
+
 ## 1.3.0 - 2026-12-07
 
 ### Added
